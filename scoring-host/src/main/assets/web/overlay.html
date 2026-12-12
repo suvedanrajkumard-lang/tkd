@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>OBS Lower-Third — TKD Pulse Pro</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:transparent;color:#fff;height:100vh;display:flex;align-items:flex-end;justify-content:center;padding-bottom:32px;overflow:hidden}
+  body.chroma{background:#00B140}
+  .bar{display:flex;align-items:stretch;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.2);min-width:740px}
+  .bar.angular{border-radius:0;transform:skewX(-10deg)}.bar.angular>*>*{transform:skewX(10deg)}
+  .bar.minimal{border-radius:999px}
+  .s{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;flex:1}
+  .sb{background:linear-gradient(90deg,#1E3A8A,#2563EB)}.sr{background:linear-gradient(90deg,#DC2626,#991B1B);flex-direction:row-reverse}
+  .pts{font-size:38px;font-weight:900;min-width:48px;text-align:center}
+  .mid{background:#0F172A;padding:10px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:140px}
+</style>
+</head>
+<body>
+<div class="bar olympic" id="bar">
+  <div class="s sb"><div><div style="font-size:18px;font-weight:900" id="bn">CHUNG</div><div style="font-size:11px;opacity:.85" id="bs">R:0 • GJ:0</div></div><div class="pts" id="bp">0</div></div>
+  <div class="mid"><div style="font-size:11px;color:#FACC15;font-weight:800" id="rd">ROUND 1</div><div style="font-size:28px;font-weight:900;font-variant-numeric:tabular-nums" id="ck">2:00</div></div>
+  <div class="s sr"><div style="text-align:right"><div style="font-size:18px;font-weight:900" id="rn">HONG</div><div style="font-size:11px;opacity:.85" id="rs">R:0 • GJ:0</div></div><div class="pts" id="rp">0</div></div>
+</div>
+<script src="/shared.js"></script>
+<script>
+const p = new URLSearchParams(location.search);
+TKDPulse.connect({
+  role: 'overlay', matId: p.get('mat') || 'mat1',
+  onState(d) {
+    const m = d.mat;
+    document.getElementById('bar').className = `bar ${m.settings.overlayTheme || 'olympic'}`;
+    document.body.classList.toggle('chroma', Boolean(m.settings.chromaKey) || p.get('chroma') === '1');
+    document.getElementById('bn').textContent = m.blue.name;
+    document.getElementById('bs').textContent = `${m.blue.club} • R:${m.blue.roundsWon} • GJ:${m.blue.gamJeom}`;
+    document.getElementById('bp').textContent = m.blue.score;
+    document.getElementById('rn').textContent = m.red.name;
+    document.getElementById('rs').textContent = `${m.red.club} • R:${m.red.roundsWon} • GJ:${m.red.gamJeom}`;
+    document.getElementById('rp').textContent = m.red.score;
+    document.getElementById('rd').textContent = m.phase === 'kyeshi' ? 'KYESHI' : `ROUND ${m.round}`;
+    document.getElementById('ck').textContent = TKDPulse.formatClock(m.phase === 'kyeshi' ? m.kyeshiTimeLeft : m.timeLeft);
+  }
+});
+</script>
+</body>
+</html>

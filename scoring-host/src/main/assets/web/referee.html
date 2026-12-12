@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Referee Web Pad — TKD Pulse Pro</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;overflow:hidden;background:#070B14;color:#fff;font-family:system-ui,Roboto,sans-serif;touch-action:manipulation}
+  .wrap{display:flex;flex-direction:column;height:100%}
+  .hdr{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#11192B;border-bottom:1px solid #263759}
+  select{background:#09101E;color:#fff;border:1px solid #263759;border-radius:6px;padding:5px 8px;font-weight:700}
+  .sync{display:flex;justify-content:space-around;padding:7px;background:#09101E;font-weight:900;font-size:14px;border-bottom:1px solid #263759}
+  .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+  .col{display:flex;flex-direction:column;gap:10px}
+  .pb{flex:1;border:none;border-radius:14px;color:#fff;font-size:22px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .pb small{font-size:11px;opacity:.9}.bl{background:linear-gradient(180deg,#2563EB,#1D4ED8)}.rd{background:linear-gradient(180deg,#EF4444,#DC2626)}
+  .adv{border:2px solid #FACC15;box-shadow:0 0 14px rgba(250,204,21,.35)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div><select id="ms"><option value="mat1">Mat 1</option><option value="mat2">Mat 2</option><option value="mat3">Mat 3</option><option value="mat4">Mat 4</option></select>
+    <select id="js"><option value="1">J1</option><option value="2">J2</option><option value="3">J3</option><option value="4">J4</option><option value="5">J5</option></select></div>
+    <span id="st" style="font-size:12px;font-weight:800;color:#34D399">Connecting...</span>
+  </div>
+  <div class="sync"><span style="color:#60A5FA" id="mb">BLUE 0</span><span style="color:#F59E0B" id="mc">R1 • 2:00</span><span style="color:#F87171" id="mr">0 RED</span></div>
+  <div class="grid">
+    <div class="col">
+      <button class="pb bl" data-s="blue" data-p="1" data-l="Punch">+1<small>PUNCH</small></button>
+      <button class="pb bl" data-s="blue" data-p="2" data-l="Body Kick">+2<small>BODY KICK</small></button>
+      <button class="pb bl" data-s="blue" data-p="3" data-l="Head Kick">+3<small>HEAD KICK</small></button>
+      <button class="pb bl" data-s="blue" data-p="4" data-l="Turn Body">+4<small>TURN BODY</small></button>
+      <button class="pb bl adv" id="bAdv" data-s="blue" data-p="6" data-l="Advance Head"><span>+6</span><small>ADVANCE HEAD</small></button>
+    </div>
+    <div class="col">
+      <button class="pb rd" data-s="red" data-p="1" data-l="Punch">+1<small>PUNCH</small></button>
+      <button class="pb rd" data-s="red" data-p="2" data-l="Body Kick">+2<small>BODY KICK</small></button>
+      <button class="pb rd" data-s="red" data-p="3" data-l="Head Kick">+3<small>HEAD KICK</small></button>
+      <button class="pb rd" data-s="red" data-p="4" data-l="Turn Body">+4<small>TURN BODY</small></button>
+      <button class="pb rd adv" id="rAdv" data-s="red" data-p="6" data-l="Advance Head"><span>+6</span><small>ADVANCE HEAD</small></button>
+    </div>
+  </div>
+</div>
+<script src="/shared.js"></script>
+<script>
+let matId = new URLSearchParams(location.search).get('mat') || 'mat1', judgeId = '1';
+document.getElementById('ms').value = matId;
+const conn = TKDPulse.connect({
+  role: 'referee', matId, judgeId,
+  onStatus(s, ms) { document.getElementById('st').textContent = s === 'connected' ? `LIVE (${ms}ms)` : 'OFFLINE'; },
+  onState(d) {
+    const m = d.mat;
+    document.getElementById('mb').textContent = `BLUE ${m.blue.score}`;
+    document.getElementById('mr').textContent = `${m.red.score} RED`;
+    document.getElementById('mc').textContent = `R${m.round} • ${TKDPulse.formatClock(m.timeLeft)}`;
+    const adv = m.settings.advanceHeadPoints || 6;
+    ['bAdv','rAdv'].forEach(id => { const b = document.getElementById(id); b.dataset.p = adv; b.querySelector('span').textContent = `+${adv}`; });
+  }
+});
+document.getElementById('ms').onchange = e => { matId = e.target.value; conn.switchMat(matId, judgeId); };
+document.getElementById('js').onchange = e => { judgeId = e.target.value; conn.switchMat(matId, judgeId); };
+document.querySelectorAll('.pb').forEach(b => b.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (navigator.vibrate) navigator.vibrate(35);
+  conn.send({ action: 'referee_vote', judgeId, side: b.dataset.s, points: Number(b.dataset.p), label: b.dataset.l });
+}));
+</script>
+</body>
+</html>

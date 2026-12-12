@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>TKD Pulse Pro — Live TV Display</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:#020617;color:#fff;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .hdr{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:#0F172A;border-bottom:2px solid #1E293B;font-size:20px;font-weight:900}
+  .main{flex:1;display:grid;grid-template-columns:1fr 310px 1fr}
+  .side{display:flex;flex-direction:column;justify-content:space-between;padding:28px}
+  .sb{background:linear-gradient(155deg,#1E40AF,#172554)}.sr{background:linear-gradient(155deg,#B91C1C,#450A0A)}
+  .an{font-size:40px;font-weight:900;text-transform:uppercase}.ac{font-size:20px;opacity:.85}
+  .sc{font-size:26vh;font-weight:900;text-align:center;line-height:1;text-shadow:0 10px 32px rgba(0,0,0,.5)}
+  .sc.tied{color:#FACC15}
+  .mid{background:#020617;border-left:2px solid #1E293B;border-right:2px solid #1E293B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px}
+  .clk{font-size:84px;font-weight:900;font-variant-numeric:tabular-nums;background:#0F172A;padding:10px 22px;border-radius:16px;border:2px solid #334155}
+  .bar{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.35);padding:12px 18px;border-radius:12px;font-size:22px;font-weight:800}
+  .rdots{display:flex;gap:12px}.rd{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.45)}
+  .rd.won{background:#FACC15;border-color:#FEF08A;box-shadow:0 0 18px #FACC15}
+  .ov{position:fixed;inset:0;background:rgba(2,6,23,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;text-align:center}
+  .poo{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at top,#1E293B,#020617)}
+</style>
+</head>
+<body>
+<div class="hdr"><span id="hMat">MAT 1 • M-101</span><span id="hDiv" style="color:#F59E0B">SENIOR -68KG</span><span id="hRef" style="color:#34D399;font-size:15px">0 Judges</span></div>
+<div class="main" id="mKyo">
+  <div class="side sb">
+    <div><div class="an" id="bn">CHUNG</div><div class="ac" id="bc">DOJANG A</div></div>
+    <div class="sc" id="bs">0</div>
+    <div class="bar"><span>GJ: <span id="bgj">0</span> • IVR: <span id="bivr">1</span></span><div class="rdots" id="brd"></div></div>
+  </div>
+  <div class="mid">
+    <div style="font-size:26px;font-weight:900;color:#F59E0B" id="mRd">ROUND 1</div>
+    <div class="clk" id="mClk">2:00</div>
+    <div style="font-size:18px;font-weight:800;padding:6px 18px;border-radius:999px;background:#1E293B;color:#38BDF8" id="mPh">READY</div>
+    <div id="kBox" style="display:none;background:#DC2626;padding:12px 18px;border-radius:12px;text-align:center"><div style="font-size:13px;font-weight:800">KYESHI TIMEOUT</div><div style="font-size:44px;font-weight:900" id="kClk">1:00</div></div>
+  </div>
+  <div class="side sr">
+    <div style="text-align:right"><div class="an" id="rn">HONG</div><div class="ac" id="rc">DOJANG B</div></div>
+    <div class="sc" id="rs">0</div>
+    <div class="bar"><div class="rdots" id="rrd"></div><span>GJ: <span id="rgj">0</span> • IVR: <span id="rivr">1</span></span></div>
+  </div>
+</div>
+<div class="poo" id="mPoo">
+  <div style="font-size:28px;color:#38BDF8;font-weight:800" id="pf">TAEGEUK 8</div>
+  <div style="font-size:56px;font-weight:900" id="pa">ATHLETE 1</div>
+  <div style="font-size:22px;color:#94A3B8" id="pc">DOJANG A</div>
+  <div style="font-size:150px;font-weight:900;color:#F59E0B;line-height:1" id="pt">--.--</div>
+  <div style="font-size:26px;display:flex;gap:36px"><span>ACCURACY: <strong id="pacc">--</strong></span><span>PRESENTATION: <strong id="ppres">--</strong></span></div>
+</div>
+<div class="ov" id="wOv">
+  <div style="font-size:24px;letter-spacing:3px;color:#F59E0B;font-weight:800">OFFICIAL WINNER</div>
+  <div style="font-size:74px;font-weight:900" id="wNm">CHUNG</div>
+  <div style="font-size:28px;color:#CBD5E1" id="wMt">PTF</div>
+</div>
+<script src="/shared.js"></script>
+<script>
+const matId = new URLSearchParams(location.search).get('mat') || 'mat1';
+TKDPulse.connect({
+  role: 'display', matId,
+  onState(d) {
+    const m = d.mat;
+    if (d.signal && d.signal.sound) TKDPulse.playSound(d.signal.sound);
+    document.getElementById('hMat').textContent = `${m.matId.toUpperCase()} • ${m.matchNumber}`;
+    document.getElementById('hDiv').textContent = m.division.toUpperCase();
+    document.getElementById('hRef').textContent = `${Object.keys(m.connectedReferees||{}).length} Referees Online`;
+    const isP = m.discipline === 'poomsae';
+    document.getElementById('mKyo').style.display = isP ? 'none' : 'grid';
+    document.getElementById('mPoo').style.display = isP ? 'flex' : 'none';
+    document.getElementById('bn').textContent = m.blue.name; document.getElementById('bc').textContent = m.blue.club;
+    document.getElementById('bs').textContent = m.blue.score; document.getElementById('bgj').textContent = m.blue.gamJeom;
+    document.getElementById('bivr').textContent = m.blue.ivrQuota;
+    document.getElementById('rn').textContent = m.red.name; document.getElementById('rc').textContent = m.red.club;
+    document.getElementById('rs').textContent = m.red.score; document.getElementById('rgj').textContent = m.red.gamJeom;
+    document.getElementById('rivr').textContent = m.red.ivrQuota;
+    const tied = m.blue.score > 0 && m.blue.score === m.red.score;
+    document.getElementById('bs').classList.toggle('tied', tied);
+    document.getElementById('rs').classList.toggle('tied', tied);
+    const dts = w => [0,1].map(i => `<span class="rd ${i<w?'won':''}"></span>`).join('');
+    document.getElementById('brd').innerHTML = dts(m.blue.roundsWon);
+    document.getElementById('rrd').innerHTML = dts(m.red.roundsWon);
+    document.getElementById('mRd').textContent = m.phase === 'golden' ? 'GOLDEN PT' : `ROUND ${m.round}`;
+    document.getElementById('mClk').textContent = TKDPulse.formatClock(m.timeLeft);
+    document.getElementById('mPh').textContent = m.ivrActive ? 'IVR REVIEW' : m.phase.toUpperCase();
+    document.getElementById('kBox').style.display = m.phase === 'kyeshi' ? 'block' : 'none';
+    document.getElementById('kClk').textContent = TKDPulse.formatClock(m.kyeshiTimeLeft);
+    const wo = document.getElementById('wOv');
+    if (m.winner && !isP) {
+      wo.style.display = 'flex';
+      const w = m.winner === 'blue' ? m.blue : m.red;
+      document.getElementById('wNm').textContent = w.name;
+      document.getElementById('wNm').style.color = m.winner === 'blue' ? '#60A5FA' : '#F87171';
+      document.getElementById('wMt').textContent = `${m.winner.toUpperCase()} • ${m.winMethod}`;
+    } else wo.style.display = 'none';
+    const pf = TKDPulse.calcPoomsae(m.poomsae.judgeScores);
+    document.getElementById('pf').textContent = m.poomsae.poomsaeName.toUpperCase();
+    document.getElementById('pa').textContent = m.poomsae.athleteName.toUpperCase();
+    document.getElementById('pc').textContent = m.poomsae.club.toUpperCase();
+    if (m.poomsae.revealScores && pf.count > 0) {
+      document.getElementById('pt').textContent = pf.total.toFixed(2);
+      document.getElementById('pacc').textContent = pf.avgAcc.toFixed(2);
+      document.getElementById('ppres').textContent = pf.avgPres.toFixed(2);
+    } else {
+      document.getElementById('pt').textContent = pf.count > 0 ? `${pf.count} IN` : 'READY';
+      document.getElementById('pacc').textContent = '--'; document.getElementById('ppres').textContent = '--';
+    }
+  }
+});
+</script>
+</body>
+</html>
